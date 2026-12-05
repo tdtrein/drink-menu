@@ -1,47 +1,49 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="nl">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Drinks Menu</title>
+  <meta name="theme-color" content="#17120f">
+  <title>Drankenmenu</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
+  <header class="hero">
+    <div>
+      <p class="eyebrow">Welkom</p>
+      <h1>Drankenmenu</h1>
+      <p class="hero-copy">Kies je drankje en reserveer het direct.</p>
+    </div>
+    <div class="hero-mark" aria-hidden="true">🍹</div>
+  </header>
 
-<h1>🍹 Drinks Menu</h1>
-<p>Klik op een drankje voor meer informatie</p>
+  <main>
+    <div id="menu" aria-live="polite"></div>
+  </main>
 
-<div id="menu"></div>
+  <div id="modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="detail-title">
+    <div class="modal-content">
+      <button id="modal-close" type="button" aria-label="Details sluiten">×</button>
 
-<hr>
+      <img id="detail-image" alt="">
+      <p id="detail-status" class="detail-status"></p>
+      <h2 id="detail-title"></h2>
+      <p id="detail-description"></p>
 
+      <div id="ingredients-section">
+        <h3 id="ingredients-title">Ingrediënten</h3>
+        <ul id="detail-ingredients"></ul>
+      </div>
 
-<script src="script.js"></script>
-
-<!-- Modal background -->
-<div id="modal" class="modal hidden">
-
-  <!-- Modal content -->
-  <div class="modal-content">
-
-    <button id="modal-close">×</button>
-
-    <h2 id="detail-title"></h2>
-
-    <img id="detail-image" />
-
-    <p id="detail-description"></p>
-
-    <h3 id="ingredients-title">Ingrediënten</h3>
-    <ul id="detail-ingredients"></ul>
-
-    <p id="detail-empty" class="empty">
-      Geen extra info beschikbaar.
-    </p>
-
+      <p id="detail-empty" class="empty">Geen extra info beschikbaar.</p>
+      <button id="reserve-button" class="reserve-button" type="button">
+        Kies dit drankje
+      </button>
+    </div>
   </div>
-</div>
 
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
+  <script src="script.js"></script>
 </body>
 </html>
