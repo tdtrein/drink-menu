@@ -1,0 +1,50 @@
+# Supabase setup: reservations and Telegram
+
+The website now uses Supabase for shared stock and a Supabase Edge Function to send Telegram notifications. The Telegram bot token and database service-role key are server-only secrets; never put them in the website files or share them in chat.
+
+## 1. Apply the database migration
+
+In the Supabase project dashboard, open **SQL Editor**, create a new query, and run the complete contents of:
+
+`supabase/migrations/202612050001_drink_reservations.sql`
+
+This creates stock for each menu entry with an initial quantity of 4. To change the initial quantities, edit the corresponding `initial_quantity` and `remaining_quantity` values in that migration before running it. Existing rows are not overwritten on rerun.
+
+## 2. Add function secrets
+
+In **Project Settings → Edge Functions → Secrets** (or the Edge Functions secrets page), make sure these exact names exist:
+
+- `TELEGRAM_BOT_TOKEN` — the replacement bot token
+- `TELEGRAM_CHAT_ID` — your chat ID
+
+The Supabase Edge Function runtime provides `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY`; the website must never receive the service-role key.
+
+## 3. Deploy the Edge Function
+
+Install the Supabase CLI, sign in, link the project `wvgwrehwgtvvmtxtaoll`, then deploy from the repository root:
+
+```sh
+supabase login
+supabase link --project-ref wvgwrehwgtvvmtxtaoll
+supabase functions deploy drink-reservation --no-verify-jwt
+```
+
+`supabase/config.toml` also sets `verify_jwt = false` because this guest-facing page does not have visitor accounts. The function itself only accepts inventory reads and reservations for keys present in the seeded database. A public guest-facing endpoint can still be abused, so consider adding rate limiting or a guest PIN before sharing the site widely.
+
+## 4. Publish and test
+
+Publish the `feature/drink-reservations` branch with the hosting setup used for this website. The frontend uses the project URL and publishable key in `supabase-config.js`; the publishable key is intended for browser use. Do not add a `service_role` key there.
+
+Test that the menu loads availability, reserve the same drink from two different devices, and confirm the remaining count is shared. Reserve the final unit and check that another device sees **Niet beschikbaar**. Confirm that successful reservations send a Telegram message. If the reservation succeeds but Telegram is unavailable, stock remains reserved and the page displays a notification warning.
+
+## Restocking
+
+For now, restock from the Supabase SQL Editor by updating both quantities for the desired menu row. Example:
+
+```sql
+update public.drink_inventory
+set initial_quantity = 8, remaining_quantity = 8, updated_at = now()
+where drink_key = 'Frisdrank::Cola';
+```
+
+A protected restocking page can be added later; do not expose inventory update permissions to anonymous guests.
