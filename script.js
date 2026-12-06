@@ -2,6 +2,10 @@ document.addEventListener("DOMContentLoaded", () => {
   const modal = document.getElementById("modal");
   const modalClose = document.getElementById("modal-close");
   const reserveButton = document.getElementById("reserve-button");
+  const nameModal = document.getElementById("name-modal");
+  const nameForm = document.getElementById("name-form");
+  const customerNameInput = document.getElementById("customer-name");
+  const nameCancel = document.getElementById("name-cancel");
   const menu = document.getElementById("menu");
   const toast = document.getElementById("toast");
   const config = window.DRINK_MENU_CONFIG;
@@ -11,20 +15,33 @@ document.addEventListener("DOMContentLoaded", () => {
   let reservationPending = false;
   const inventory = new Map();
 
-  if (!modal || !modalClose || !reserveButton || !menu || !config?.supabaseUrl || !config?.publishableKey) {
+  if (!modal || !modalClose || !reserveButton || !nameModal || !nameForm || !customerNameInput || !menu || !config?.supabaseUrl || !config?.publishableKey) {
     console.error("Required page elements or Supabase configuration are missing");
     if (menu) menu.textContent = "De menkinstellingen ontbreken.";
     return;
   }
 
   modalClose.addEventListener("click", closeModal);
+  nameCancel.addEventListener("click", closeNameModal);
+  nameModal.addEventListener("click", (event) => {
+    if (event.target === nameModal) closeNameModal();
+  });
   modal.addEventListener("click", (event) => {
     if (event.target === modal) closeModal();
   });
   document.addEventListener("keydown", (event) => {
-    if (event.key === "Escape" && !modal.classList.contains("hidden")) closeModal();
+    if (event.key !== "Escape") return;
+    if (!nameModal.classList.contains("hidden")) {
+      closeNameModal();
+    } else if (!modal.classList.contains("hidden")) {
+      closeModal();
+    }
   });
-  reserveButton.addEventListener("click", reserveCurrentDrink);
+  reserveButton.addEventListener("click", openNameDialog);
+  nameForm.addEventListener("submit", (event) => {
+    event.preventDefault();
+    reserveCurrentDrink(customerNameInput.value);
+  });
 
   loadMenu();
 
@@ -189,44 +206,70 @@ document.addEventListener("DOMContentLoaded", () => {
     reserveButton.textContent = remaining === 0 ? "Niet beschikbaar" : "Kies dit drankje";
   }
 
-  async function reserveCurrentDrink() {
+  function openNameDialog() {
+    if (!currentlyOpenDrink || remainingFor(currentlyOpenDrink) <= 0 || reservationPending) return;
+    customerNameInput.value = "";
+    nameModal.classList.remove("hidden");
+    customerNameInput.focus();
+  }
+
+  function closeNameDialog() {
+    nameModal.classList.add("hidden");
+    if (!modal.classList.contains("hidden")) reserveButton.focus();
+  }
+
+  async function reserveCurrentDrink(rawCustomerName) {
     if (!currentlyOpenDrink || reservationPending || remainingFor(currentlyOpenDrink) <= 0) return;
+    const customerName = rawCustomerName.trim();
+    if (!customerName) {
+      customerNameInput.setCustomValidity("Vul je naam in.");
+      customerNameInput.reportValidity();
+      return;
+    }
+    customerNameInput.setCustomValidity("");
 
     reservationPending = true;
-    reserveButton.disabled = true;
-    reserveButton.textContent = "Reserveren…";
+    const submitButton = nameForm.querySelector("button[type='submit']");
+    submitButton.disabled = true;
+    submitButton.textContent = "Reserveren…";
 
     try {
+      const drink = currentlyOpenDrink;
       const result = await callFunction({
         action: "reserve",
-        drinkKey: currentlyOpenDrink.key
+        drinkKey: drink.key,
+        customerName
       });
 
-      inventory.set(currentlyOpenDrink.key, result.remaining);
-      refreshCards(currentlyOpenDrink);
-      showDrink(currentlyOpenDrink);
+      inventory.set(drink.key, result.remaining);
+      refreshCards(drink);
+      closeNameDialog();
+      showDrink(drink);
       showToast(result.telegramSent === false
-        ? `${currentlyOpenDrink.name} gereserveerd, maar de melding kon niet worden verstuurd.`
-        : `${currentlyOpenDrink.name} gereserveerd`);
+        ? `${drink.name} gereserveerd, maar de melding kon niet worden verstuurd.`
+        : `${drink.name} gereserveerd voor ${customerName}`);
     } catch (error) {
       console.error("Reservation error:", error);
       if (error.status === 409) {
-        inventory.set(currentlyOpenDrink.key, 0);
-        refreshCards(currentlyOpenDrink);
-        showDrink(currentlyOpenDrink);
+        const drink = currentlyOpenDrink;
+        inventory.set(drink.key, 0);
+        refreshCards(drink);
+        closeNameDialog();
+        showDrink(drink);
         showToast("Dit drankje is net niet meer beschikbaar.");
       } else {
         showToast("Reserveren is niet gelukt. Probeer het opnieuw.");
-        reserveButton.disabled = false;
-        reserveButton.textContent = "Opnieuw proberen";
       }
     } finally {
       reservationPending = false;
+      submitButton.disabled = false;
+      submitButton.textContent = "Bevestig reservering";
       if (currentlyOpenDrink) showDrink(currentlyOpenDrink);
     }
   }
 
   function closeModal() {
+    nameModal.classList.add("hidden");
     modal.classList.add("hidden");
     currentlyOpenDrink = null;
   }
