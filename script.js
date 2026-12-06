@@ -213,7 +213,7 @@ document.addEventListener("DOMContentLoaded", () => {
     customerNameInput.focus();
   }
 
-  function closeNameDialog() {
+  function closeNameModal() {
     nameModal.classList.add("hidden");
     if (!modal.classList.contains("hidden")) reserveButton.focus();
   }
@@ -243,7 +243,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
       inventory.set(drink.key, result.remaining);
       refreshCards(drink);
-      closeNameDialog();
+      closeNameModal();
       showDrink(drink);
       showToast(result.telegramSent === false
         ? `${drink.name} gereserveerd, maar de melding kon niet worden verstuurd.`
@@ -254,7 +254,7 @@ document.addEventListener("DOMContentLoaded", () => {
         const drink = currentlyOpenDrink;
         inventory.set(drink.key, 0);
         refreshCards(drink);
-        closeNameDialog();
+        closeNameModal();
         showDrink(drink);
         showToast("Dit drankje is net niet meer beschikbaar.");
       } else {
