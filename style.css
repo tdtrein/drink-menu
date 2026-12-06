@@ -151,6 +151,8 @@ main {
 .drink:focus-visible,
 .category:focus-visible,
 .reserve-button:focus-visible,
+.secondary-button:focus-visible,
+#customer-name:focus-visible,
 #modal-close:focus-visible {
   outline: 3px solid rgba(184, 111, 82, 0.32);
   outline-offset: 3px;
@@ -307,6 +309,58 @@ main {
 .reserve-button:disabled {
   background: #aaa29b;
   cursor: not-allowed;
+}
+
+.name-modal-content {
+  text-align: left;
+}
+
+.name-modal-content h2 {
+  padding-right: 1.5rem;
+}
+
+.name-prompt {
+  margin: 0 0 1rem;
+  color: var(--muted);
+}
+
+#name-form label {
+  display: block;
+  margin-bottom: 0.4rem;
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+#customer-name {
+  width: 100%;
+  min-height: 46px;
+  padding: 0.7rem 0.8rem;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  color: var(--text);
+  background: white;
+  font: inherit;
+}
+
+.name-actions {
+  display: flex;
+  gap: 0.75rem;
+}
+
+.name-actions .reserve-button {
+  flex: 1;
+}
+
+.secondary-button {
+  flex: 1;
+  margin-top: 1.25rem;
+  padding: 0.9rem 1rem;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  color: var(--text);
+  background: white;
+  cursor: pointer;
+  font: 800 0.95rem Inter, sans-serif;
 }
 
 .toast {

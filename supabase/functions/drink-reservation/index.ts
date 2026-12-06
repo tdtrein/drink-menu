@@ -22,7 +22,7 @@ Deno.serve(async (request) => {
     return respond({ error: "Server configuration error" }, 500);
   }
 
-  let payload: { action?: string; drinkKey?: string };
+  let payload: { action?: string; drinkKey?: string; customerName?: unknown };
   try {
     payload = await request.json();
   } catch {
@@ -51,7 +51,21 @@ Deno.serve(async (request) => {
     return respond({ error: "Invalid reservation request" }, 400);
   }
 
-  const { data, error } = await supabase.rpc("reserve_drink", { p_drink_key: payload.drinkKey });
+  if (typeof payload.customerName !== "string") {
+    return respond({ error: "Please provide your name" }, 400);
+  }
+  const customerName = payload.customerName
+    .replace(/[\u0000-\u001F\u007F]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  if (!customerName || customerName.length > 100) {
+    return respond({ error: "Name must be between 1 and 100 characters" }, 400);
+  }
+
+  const { data, error } = await supabase.rpc("reserve_drink", {
+    p_drink_key: payload.drinkKey,
+    p_customer_name: customerName
+  });
   if (error) {
     console.error("Reservation RPC failed:", error.message);
     return respond({ error: "Reservation failed" }, 500);
@@ -69,7 +83,8 @@ Deno.serve(async (request) => {
   } else {
     const message = [
       "🍹 Nieuwe drankbestelling",
-      `${data.name} (${data.category})`,
+      `Drankje: ${data.name} (${data.category})`,
+      `Voor: ${data.customer_name}`,
       `Nog beschikbaar: ${data.remaining}`
     ].join("\n");
 

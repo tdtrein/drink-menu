@@ -37,6 +37,21 @@
     </div>
   </div>
 
+  <div id="name-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="name-dialog-title">
+    <div class="modal-content name-modal-content">
+      <h2 id="name-dialog-title">Voor wie is dit drankje?</h2>
+      <p class="name-prompt">Vul je naam in om de reservering te bevestigen.</p>
+      <form id="name-form">
+        <label for="customer-name">Naam</label>
+        <input id="customer-name" name="customerName" type="text" autocomplete="name" maxlength="100" required>
+        <div class="name-actions">
+          <button id="name-cancel" class="secondary-button" type="button">Annuleren</button>
+          <button class="reserve-button" type="submit">Bevestig reservering</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
   <script src="supabase-config.js"></script>
   <script src="script.js"></script>
