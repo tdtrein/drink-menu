@@ -39,12 +39,10 @@ Test that the menu loads availability, reserve the same drink from two different
 
 ## Restocking
 
-For now, restock from the Supabase SQL Editor by updating both quantities for the desired menu row. Example:
+Apply `supabase/migrations/202612270001_admin_inventory_update.sql` in the Supabase SQL Editor to grant the Edge Function permission to update inventory. To enable the protected admin page:
 
-```sql
-update public.drink_inventory
-set initial_quantity = 8, remaining_quantity = 8, updated_at = now()
-where drink_key = 'Frisdrank::Cola';
-```
+- Create the admin account in **Authentication → Users** in the Supabase dashboard. Keep public sign-ups disabled.
+- Set the Edge Function secret `ADMIN_EMAILS` to a comma-separated list of the exact email addresses allowed to manage stock.
+- Deploy the updated `drink-reservation` Edge Function and visit `/admin.html`.
 
-A protected restocking page can be added later; do not expose inventory update permissions to anonymous guests.
+The page signs in with Supabase Auth and keeps its access token in memory only. Inventory reads and updates are authorized server-side against `ADMIN_EMAILS`; anonymous users can still read availability and reserve drinks, but cannot update stock. Saving a quantity sets both `initial_quantity` and `remaining_quantity` to that value.

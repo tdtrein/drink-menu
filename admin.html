@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#17120f">
+  <title>Voorraadbeheer | Drankenmenu</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="hero admin-hero">
+    <div>
+      <p class="eyebrow">Beheer</p>
+      <h1>Voorraadbeheer</h1>
+      <p class="hero-copy">Meld je aan om de voorraad bij te werken.</p>
+    </div>
+    <div class="hero-mark" aria-hidden="true">🍹</div>
+  </header>
+
+  <main>
+    <p class="admin-link-container"><a class="admin-link" href="index.html">← Terug naar het menu</a></p>
+    <section id="login-panel" class="admin-panel">
+      <h2>Aanmelden</h2>
+      <form id="login-form" class="admin-login-form">
+        <label for="admin-email">E-mailadres</label>
+        <input id="admin-email" name="email" type="email" autocomplete="username" required>
+        <label for="admin-password">Wachtwoord</label>
+        <input id="admin-password" name="password" type="password" autocomplete="current-password" required>
+        <button class="reserve-button" type="submit">Aanmelden</button>
+      </form>
+    </section>
+
+    <section id="inventory-panel" class="admin-panel hidden" aria-labelledby="inventory-title">
+      <div class="admin-panel-heading">
+        <div>
+          <h2 id="inventory-title">Drankvoorraad</h2>
+          <p>Stel het aantal beschikbare stuks in. Opslaan zet de beginvoorraad en resterende voorraad op dit aantal.</p>
+        </div>
+        <button id="logout-button" class="secondary-button" type="button">Afmelden</button>
+      </div>
+      <div id="admin-inventory" aria-live="polite"></div>
+    </section>
+    <p id="admin-message" class="admin-message" role="status" aria-live="polite"></p>
+  </main>
+
+  <script src="supabase-config.js"></script>
+  <script src="admin.js"></script>
+</body>
+</html>
