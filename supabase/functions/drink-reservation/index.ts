@@ -17,12 +17,13 @@ Deno.serve(async (request) => {
 
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
   const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-  if (!supabaseUrl || !serviceRoleKey) {
+  const publishableKey = Deno.env.get("SUPABASE_ANON_KEY");
+  if (!supabaseUrl || !serviceRoleKey || !publishableKey) {
     console.error("Missing Supabase server environment variables");
     return respond({ error: "Server configuration error" }, 500);
   }
 
-  let payload: { action?: string; drinkKey?: string; customerName?: unknown };
+  let payload: { action?: string; drinkKey?: string; customerName?: unknown; quantity?: unknown };
   try {
     payload = await request.json();
   } catch {
@@ -32,6 +33,66 @@ Deno.serve(async (request) => {
   const supabase = createClient(supabaseUrl, serviceRoleKey, {
     auth: { persistSession: false, autoRefreshToken: false }
   });
+
+  if (payload.action === "adminInventory" || payload.action === "updateInventory") {
+    const authorization = request.headers.get("Authorization");
+    const accessToken = authorization?.match(/^Bearer\s+(.+)$/i)?.[1];
+    if (!accessToken) return respond({ error: "Admin sign-in required" }, 401);
+
+    const userClient = createClient(supabaseUrl, publishableKey, {
+      auth: { persistSession: false, autoRefreshToken: false }
+    });
+    const { data: userData, error: userError } = await userClient.auth.getUser(accessToken);
+    if (userError || !userData.user?.email) {
+      return respond({ error: "Admin sign-in required" }, 401);
+    }
+
+    const adminEmails = (Deno.env.get("ADMIN_EMAILS") ?? "")
+      .split(",")
+      .map((email) => email.trim().toLowerCase())
+      .filter(Boolean);
+    if (!adminEmails.includes(userData.user.email.toLowerCase())) {
+      return respond({ error: "This account is not authorized to manage inventory" }, 403);
+    }
+
+    if (payload.action === "adminInventory") {
+      const { data, error } = await supabase
+        .from("drink_inventory")
+        .select("drink_key, category, drink_name, initial_quantity, remaining_quantity")
+        .order("category")
+        .order("drink_name");
+
+      if (error) {
+        console.error("Admin inventory read failed:", error.message);
+        return respond({ error: "Could not load drink inventory" }, 500);
+      }
+      return respond({ inventory: data ?? [] });
+    }
+
+    if (typeof payload.drinkKey !== "string" || payload.drinkKey.length > 200 ||
+        typeof payload.quantity !== "number" || !Number.isInteger(payload.quantity) ||
+        payload.quantity < 0 || payload.quantity > 10000) {
+      return respond({ error: "Invalid inventory update" }, 400);
+    }
+
+    const { data: item, error } = await supabase
+      .from("drink_inventory")
+      .update({
+        initial_quantity: payload.quantity,
+        remaining_quantity: payload.quantity,
+        updated_at: new Date().toISOString()
+      })
+      .eq("drink_key", payload.drinkKey)
+      .select("drink_key, category, drink_name, initial_quantity, remaining_quantity")
+      .maybeSingle();
+
+    if (error) {
+      console.error("Admin inventory update failed:", error.message);
+      return respond({ error: "Could not update drink inventory" }, 500);
+    }
+    if (!item) return respond({ error: "Drink not found" }, 404);
+    return respond({ item });
+  }
 
   if (payload.action === "inventory") {
     const { data, error } = await supabase
