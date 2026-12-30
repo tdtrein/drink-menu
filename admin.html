@@ -36,10 +36,52 @@
           <h2 id="inventory-title">Drankvoorraad</h2>
           <p>Stel het aantal beschikbare stuks in. Opslaan zet de beginvoorraad en resterende voorraad op dit aantal.</p>
         </div>
-        <button id="logout-button" class="secondary-button" type="button">Afmelden</button>
+        <div class="admin-heading-actions">
+          <button id="add-drink-button" class="reserve-button" type="button">Drank toevoegen</button>
+          <button id="logout-button" class="secondary-button" type="button">Afmelden</button>
+        </div>
       </div>
       <div id="admin-inventory" aria-live="polite"></div>
     </section>
+
+    <div id="add-drink-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="wizard-title">
+      <section class="modal-content admin-wizard">
+        <button id="wizard-close" class="wizard-close" type="button" aria-label="Wizard sluiten">×</button>
+        <p id="wizard-step-label" class="eyebrow">Stap 1 van 2</p>
+        <h2 id="wizard-title">Drank toevoegen</h2>
+        <form id="add-drink-form">
+          <div id="wizard-step-details" class="wizard-step">
+            <label for="drink-name">Naam</label>
+            <input id="drink-name" name="name" type="text" maxlength="100" required>
+            <label for="drink-category">Categorie</label>
+            <select id="drink-category" name="category" required></select>
+            <div id="new-category-field" class="wizard-field hidden">
+              <label for="new-category-name">Nieuwe categorienaam</label>
+              <input id="new-category-name" name="newCategory" type="text" maxlength="80">
+            </div>
+          </div>
+
+          <div id="wizard-step-details-extra" class="wizard-step hidden">
+            <label for="drink-description">Beschrijving (optioneel)</label>
+            <textarea id="drink-description" name="description" rows="3" maxlength="2000"></textarea>
+            <label for="drink-ingredients">Ingrediënten (optioneel, één per regel)</label>
+            <textarea id="drink-ingredients" name="ingredients" rows="4" maxlength="2000"></textarea>
+            <label for="drink-image">Afbeelding (optioneel)</label>
+            <select id="drink-image" name="image"></select>
+            <img id="drink-image-preview" class="wizard-image-preview hidden" alt="Voorbeeld van de geselecteerde afbeelding">
+            <label for="drink-quantity">Beginvoorraad</label>
+            <input id="drink-quantity" name="quantity" type="number" min="0" max="10000" step="1" value="4" required>
+          </div>
+
+          <div class="wizard-actions">
+            <button id="wizard-cancel" class="secondary-button" type="button">Annuleren</button>
+            <button id="wizard-back" class="secondary-button hidden" type="button">Vorige</button>
+            <button id="wizard-next" class="reserve-button" type="button">Volgende</button>
+            <button id="wizard-submit" class="reserve-button hidden" type="submit">Drank toevoegen</button>
+          </div>
+        </form>
+      </section>
+    </div>
     <p id="admin-message" class="admin-message" role="status" aria-live="polite"></p>
   </main>
 

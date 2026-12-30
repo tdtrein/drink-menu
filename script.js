@@ -72,8 +72,22 @@ document.addEventListener("DOMContentLoaded", () => {
         callFunction({ action: "inventory" })
       ]);
       if (!menuResponse.ok) throw new Error("Het menu kon niet worden geladen.");
-      const menuData = await menuResponse.json();
-      inventoryResponse.inventory.forEach((item) => inventory.set(item.drink_key, item.remaining_quantity));
+      const menuData = Object.assign(Object.create(null), await menuResponse.json());
+      const menuKeys = new Set(
+        Object.entries(menuData).flatMap(([category, drinks]) =>
+          drinks.map((drink) => drinkKey(category, drink.name)))
+      );
+      inventoryResponse.inventory.forEach((item) => {
+        inventory.set(item.drink_key, item.remaining_quantity);
+        if (menuKeys.has(item.drink_key)) return;
+        if (!Object.hasOwn(menuData, item.category)) menuData[item.category] = [];
+        menuData[item.category].push({
+          name: item.drink_name,
+          description: item.description || "",
+          ingredients: item.ingredients || [],
+          image: item.image || ""
+        });
+      });
       renderMenu(menuData);
     } catch (error) {
       console.error("Menu load error:", error);

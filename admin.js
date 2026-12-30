@@ -5,10 +5,20 @@ document.addEventListener("DOMContentLoaded", () => {
   const loginForm = document.getElementById("login-form");
   const inventoryContainer = document.getElementById("admin-inventory");
   const logoutButton = document.getElementById("logout-button");
+  const addDrinkButton = document.getElementById("add-drink-button");
+  const wizard = document.getElementById("add-drink-modal");
+  const wizardForm = document.getElementById("add-drink-form");
+  const categorySelect = document.getElementById("drink-category");
+  const newCategoryField = document.getElementById("new-category-field");
+  const newCategoryInput = document.getElementById("new-category-name");
+  const imageSelect = document.getElementById("drink-image");
+  const imagePreview = document.getElementById("drink-image-preview");
   const message = document.getElementById("admin-message");
   let accessToken = null;
+  let inventoryItems = [];
+  let wizardStep = 1;
 
-  if (!config?.supabaseUrl || !config?.publishableKey || !loginPanel || !inventoryPanel || !loginForm || !inventoryContainer || !logoutButton || !message) {
+  if (!config?.supabaseUrl || !config?.publishableKey || !loginPanel || !inventoryPanel || !loginForm || !inventoryContainer || !logoutButton || !addDrinkButton || !wizard || !wizardForm || !categorySelect || !newCategoryField || !newCategoryInput || !imageSelect || !imagePreview || !message) {
     console.error("Required admin page elements or Supabase configuration are missing");
     if (message) message.textContent = "De beheerdersinstellingen ontbreken.";
     return;
@@ -16,6 +26,17 @@ document.addEventListener("DOMContentLoaded", () => {
 
   loginForm.addEventListener("submit", signIn);
   logoutButton.addEventListener("click", signOut);
+  addDrinkButton.addEventListener("click", openWizard);
+  document.getElementById("wizard-close").addEventListener("click", closeWizard);
+  document.getElementById("wizard-cancel").addEventListener("click", closeWizard);
+  document.getElementById("wizard-next").addEventListener("click", nextWizardStep);
+  document.getElementById("wizard-back").addEventListener("click", () => showWizardStep(1));
+  categorySelect.addEventListener("change", updateNewCategoryVisibility);
+  imageSelect.addEventListener("change", updateImagePreview);
+  wizard.addEventListener("click", (event) => {
+    if (event.target === wizard) closeWizard();
+  });
+  wizardForm.addEventListener("submit", createDrink);
 
   async function signIn(event) {
     event.preventDefault();
@@ -43,7 +64,7 @@ document.addEventListener("DOMContentLoaded", () => {
       }
 
       accessToken = result.access_token;
-      await loadInventory();
+      await Promise.all([loadInventory(), loadImages()]);
       loginPanel.classList.add("hidden");
       inventoryPanel.classList.remove("hidden");
     } catch (error) {
@@ -57,7 +78,17 @@ document.addEventListener("DOMContentLoaded", () => {
 
   async function loadInventory() {
     const result = await callAdmin({ action: "adminInventory" });
-    renderInventory(result.inventory);
+    inventoryItems = result.inventory;
+    renderInventory(inventoryItems);
+  }
+
+  async function loadImages() {
+    const response = await fetch("drink-images.json");
+    if (!response.ok) throw new Error("De lijst met afbeeldingen kon niet worden geladen.");
+    const images = await response.json();
+    imageSelect.replaceChildren(new Option("Geen afbeelding", ""));
+    images.forEach((image) => imageSelect.add(new Option(image.label, image.path)));
+    updateImagePreview();
   }
 
   async function callAdmin(body) {
@@ -95,18 +126,15 @@ document.addEventListener("DOMContentLoaded", () => {
       category.textContent = item.category;
       details.append(name, category);
 
-      const quantityLabel = document.createElement("label");
-      quantityLabel.className = "sr-only";
-      quantityLabel.textContent = `Nieuwe voorraad voor ${item.drink_name}`;
       const quantity = document.createElement("input");
       quantity.type = "number";
       quantity.name = "quantity";
+      quantity.setAttribute("aria-label", `Nieuwe voorraad voor ${item.drink_name}`);
       quantity.min = "0";
       quantity.max = "10000";
       quantity.step = "1";
       quantity.value = String(item.remaining_quantity);
       quantity.required = true;
-      quantityLabel.appendChild(quantity);
 
       const current = document.createElement("span");
       current.className = "inventory-current";
@@ -117,9 +145,118 @@ document.addEventListener("DOMContentLoaded", () => {
       save.className = "secondary-button";
       save.textContent = "Opslaan";
 
-      form.append(details, quantityLabel, current, save);
+      form.append(details, quantity, current, save);
       form.addEventListener("submit", saveInventoryRow);
       inventoryContainer.appendChild(form);
+    }
+  }
+
+  function populateCategories() {
+    categorySelect.replaceChildren(new Option("Kies een categorie", ""));
+    [...new Set(inventoryItems.map((item) => item.category))]
+      .sort((a, b) => a.localeCompare(b, "nl"))
+      .forEach((category) => categorySelect.add(new Option(category, category)));
+    categorySelect.add(new Option("Nieuwe categorie…", "__new__"));
+  }
+
+  function openWizard() {
+    wizardForm.reset();
+    populateCategories();
+    newCategoryField.classList.add("hidden");
+    newCategoryInput.required = false;
+    imageSelect.value = "";
+    updateImagePreview();
+    showWizardStep(1);
+    wizard.classList.remove("hidden");
+    document.getElementById("drink-name").focus();
+  }
+
+  function closeWizard() {
+    wizard.classList.add("hidden");
+  }
+
+  function updateNewCategoryVisibility() {
+    const isNewCategory = categorySelect.value === "__new__";
+    newCategoryField.classList.toggle("hidden", !isNewCategory);
+    newCategoryInput.required = isNewCategory;
+  }
+
+  function updateImagePreview() {
+    if (imageSelect.value) {
+      imagePreview.src = imageSelect.value;
+      imagePreview.classList.remove("hidden");
+    } else {
+      imagePreview.removeAttribute("src");
+      imagePreview.classList.add("hidden");
+    }
+  }
+
+  function nextWizardStep() {
+    const nameInput = document.getElementById("drink-name");
+    if (!nameInput.reportValidity()) return;
+    if (!categorySelect.value) {
+      categorySelect.setCustomValidity("Kies een categorie.");
+      categorySelect.reportValidity();
+      categorySelect.setCustomValidity("");
+      return;
+    }
+    if (categorySelect.value === "__new__" && !newCategoryInput.reportValidity()) return;
+    showWizardStep(2);
+    document.getElementById("drink-description").focus();
+  }
+
+  function showWizardStep(step) {
+    wizardStep = step;
+    document.getElementById("wizard-step-label").textContent = `Stap ${step} van 2`;
+    document.getElementById("wizard-step-details").classList.toggle("hidden", step !== 1);
+    document.getElementById("wizard-step-details-extra").classList.toggle("hidden", step !== 2);
+    document.getElementById("wizard-back").classList.toggle("hidden", step === 1);
+    document.getElementById("wizard-next").classList.toggle("hidden", step === 2);
+    document.getElementById("wizard-submit").classList.toggle("hidden", step !== 2);
+  }
+
+  async function createDrink(event) {
+    event.preventDefault();
+    if (wizardStep !== 2 || !wizardForm.reportValidity()) return;
+
+    const formData = new FormData(wizardForm);
+    const category = categorySelect.value === "__new__"
+      ? String(formData.get("newCategory")).trim()
+      : String(formData.get("category")).trim();
+    const ingredients = String(formData.get("ingredients"))
+      .split(/\r?\n/)
+      .map((ingredient) => ingredient.trim())
+      .filter(Boolean);
+    const quantity = Number(formData.get("quantity"));
+    if (!category || !Number.isInteger(quantity) || quantity < 0 || quantity > 10000) {
+      setMessage("Controleer de categorie en voorraad.");
+      return;
+    }
+
+    const submitButton = document.getElementById("wizard-submit");
+    submitButton.disabled = true;
+    setMessage("");
+    try {
+      const result = await callAdmin({
+        action: "createDrink",
+        drinkName: String(formData.get("name")).trim(),
+        category,
+        description: String(formData.get("description")).trim(),
+        ingredients,
+        image: String(formData.get("image") || ""),
+        quantity
+      });
+      closeWizard();
+      inventoryItems = [...inventoryItems, result.item].sort((a, b) =>
+        a.category.localeCompare(b.category, "nl") || a.drink_name.localeCompare(b.drink_name, "nl"));
+      renderInventory(inventoryItems);
+      setMessage(`${result.item.drink_name} is toegevoegd.`);
+    } catch (error) {
+      console.error("Drink creation error:", error);
+      if (error.status === 401 || error.status === 403) signOut();
+      setMessage(error.message || "De drank kon niet worden toegevoegd.");
+    } finally {
+      submitButton.disabled = false;
     }
   }
 
@@ -156,9 +293,11 @@ document.addEventListener("DOMContentLoaded", () => {
   function signOut() {
     accessToken = null;
     inventoryContainer.replaceChildren();
+    inventoryItems = [];
     inventoryPanel.classList.add("hidden");
     loginPanel.classList.remove("hidden");
     loginForm.reset();
+    closeWizard();
     setMessage("Je bent afgemeld.");
   }
 
