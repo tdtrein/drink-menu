@@ -52,7 +52,7 @@ The page signs in with Supabase Auth and keeps its access token in memory only. 
 Apply `supabase/migrations/202612300001_drink_catalog_fields.sql` before deploying the updated Edge Function. It adds optional descriptions, ingredients, and image paths to inventory rows and allows the server-only function to insert drinks. Deploy with:
 
 ```sh
-supabase functions deploy drink-reservation --no-verify-jwt
+npx supabase@latest functions deploy drink-reservation --remote=wvgwrehwgtvvmtxtaoll --no-verify-jwt
 ```
 
 The admin wizard can select existing files from `Images/` and create an existing or new category. A new menu item is saved to Supabase and appears on the public menu without editing `drinks.json`. To add a brand-new picture file, publish it with the website code and add it to `drink-images.json`.
