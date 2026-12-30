@@ -46,3 +46,13 @@ Apply `supabase/migrations/202612270001_admin_inventory_update.sql` in the Supab
 - Deploy the updated `drink-reservation` Edge Function and visit `/admin.html`.
 
 The page signs in with Supabase Auth and keeps its access token in memory only. Inventory reads and updates are authorized server-side against `ADMIN_EMAILS`; anonymous users can still read availability and reserve drinks, but cannot update stock. Saving a quantity sets both `initial_quantity` and `remaining_quantity` to that value.
+
+## Adding drinks from the admin page
+
+Apply `supabase/migrations/202612300001_drink_catalog_fields.sql` before deploying the updated Edge Function. It adds optional descriptions, ingredients, and image paths to inventory rows and allows the server-only function to insert drinks. Deploy with:
+
+```sh
+supabase functions deploy drink-reservation --no-verify-jwt
+```
+
+The admin wizard can select existing files from `Images/` and create an existing or new category. A new menu item is saved to Supabase and appears on the public menu without editing `drinks.json`. To add a brand-new picture file, publish it with the website code and add it to `drink-images.json`.

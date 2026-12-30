@@ -23,7 +23,17 @@ Deno.serve(async (request) => {
     return respond({ error: "Server configuration error" }, 500);
   }
 
-  let payload: { action?: string; drinkKey?: string; customerName?: unknown; quantity?: unknown };
+  let payload: {
+    action?: string;
+    drinkKey?: string;
+    drinkName?: unknown;
+    category?: unknown;
+    description?: unknown;
+    ingredients?: unknown;
+    image?: unknown;
+    customerName?: unknown;
+    quantity?: unknown;
+  };
   try {
     payload = await request.json();
   } catch {
@@ -34,7 +44,7 @@ Deno.serve(async (request) => {
     auth: { persistSession: false, autoRefreshToken: false }
   });
 
-  if (payload.action === "adminInventory" || payload.action === "updateInventory") {
+  if (payload.action === "adminInventory" || payload.action === "updateInventory" || payload.action === "createDrink") {
     const authorization = request.headers.get("Authorization");
     const accessToken = authorization?.match(/^Bearer\s+(.+)$/i)?.[1];
     if (!accessToken) return respond({ error: "Admin sign-in required" }, 401);
@@ -58,7 +68,7 @@ Deno.serve(async (request) => {
     if (payload.action === "adminInventory") {
       const { data, error } = await supabase
         .from("drink_inventory")
-        .select("drink_key, category, drink_name, initial_quantity, remaining_quantity")
+        .select("drink_key, category, drink_name, initial_quantity, remaining_quantity, description, image, ingredients")
         .order("category")
         .order("drink_name");
 
@@ -67,6 +77,54 @@ Deno.serve(async (request) => {
         return respond({ error: "Could not load drink inventory" }, 500);
       }
       return respond({ inventory: data ?? [] });
+    }
+
+    if (payload.action === "createDrink") {
+      const drinkName = typeof payload.drinkName === "string" ? payload.drinkName.trim() : "";
+      const category = typeof payload.category === "string" ? payload.category.trim() : "";
+      const description = typeof payload.description === "string" ? payload.description.trim() : "";
+      const image = typeof payload.image === "string" ? payload.image.trim() : "";
+      const quantity = payload.quantity;
+      const ingredients = Array.isArray(payload.ingredients) &&
+        payload.ingredients.every((ingredient) => typeof ingredient === "string")
+        ? payload.ingredients.map((ingredient) => ingredient.trim()).filter(Boolean)
+        : null;
+
+      if (!drinkName || drinkName.length > 100 || !category || category.length > 80 ||
+          /[\u0000-\u001f\u007f]/.test(drinkName) || /[\u0000-\u001f\u007f]/.test(category) ||
+          description.length > 2000 || ingredients === null || ingredients.length > 30 ||
+          ingredients.some((ingredient) => ingredient.length > 100) ||
+          (image !== "" && !/^Images\/[A-Za-z0-9][A-Za-z0-9._-]*\.(?:jpg|jpeg|png|webp)$/i.test(image)) ||
+          typeof quantity !== "number" || !Number.isInteger(quantity) || quantity < 0 || quantity > 10000) {
+        return respond({ error: "Invalid drink details" }, 400);
+      }
+
+      const drinkKey = `${category}::${drinkName}`;
+      if (drinkKey.length > 200) return respond({ error: "Drink name and category are too long" }, 400);
+
+      const { data: item, error } = await supabase
+        .from("drink_inventory")
+        .insert({
+          drink_key: drinkKey,
+          category,
+          drink_name: drinkName,
+          description: description || null,
+          ingredients,
+          image: image || null,
+          initial_quantity: quantity,
+          remaining_quantity: quantity
+        })
+        .select("drink_key, category, drink_name, initial_quantity, remaining_quantity, description, image, ingredients")
+        .single();
+
+      if (error?.code === "23505") {
+        return respond({ error: "A drink with this name already exists in this category" }, 409);
+      }
+      if (error) {
+        console.error("Drink creation failed:", error.message);
+        return respond({ error: "Could not add drink" }, 500);
+      }
+      return respond({ item }, 201);
     }
 
     if (typeof payload.drinkKey !== "string" || payload.drinkKey.length > 200 ||
@@ -83,7 +141,7 @@ Deno.serve(async (request) => {
         updated_at: new Date().toISOString()
       })
       .eq("drink_key", payload.drinkKey)
-      .select("drink_key, category, drink_name, initial_quantity, remaining_quantity")
+      .select("drink_key, category, drink_name, initial_quantity, remaining_quantity, description, image, ingredients")
       .maybeSingle();
 
     if (error) {
@@ -97,7 +155,7 @@ Deno.serve(async (request) => {
   if (payload.action === "inventory") {
     const { data, error } = await supabase
       .from("drink_inventory")
-      .select("drink_key, category, drink_name, initial_quantity, remaining_quantity")
+      .select("drink_key, category, drink_name, initial_quantity, remaining_quantity, description, image, ingredients")
       .order("category")
       .order("drink_name");
 
