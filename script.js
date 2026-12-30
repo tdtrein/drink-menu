@@ -103,6 +103,11 @@ document.addEventListener("DOMContentLoaded", () => {
     menu.innerHTML = "";
 
     for (const [categoryName, drinks] of Object.entries(data)) {
+      const availableDrinks = drinks.filter((drink) =>
+        remainingFor({ key: drinkKey(categoryName, drink.name) }) > 0
+      );
+      if (availableDrinks.length === 0) continue;
+
       const categoryHeader = document.createElement("button");
       categoryHeader.type = "button";
       categoryHeader.className = "category";
@@ -115,7 +120,7 @@ document.addEventListener("DOMContentLoaded", () => {
         categoryContainer.classList.toggle("collapsed", !isOpen);
       });
 
-      for (const sourceDrink of drinks) {
+      for (const sourceDrink of availableDrinks) {
         const drink = {
           ...sourceDrink,
           category: categoryName,
@@ -160,10 +165,18 @@ document.addEventListener("DOMContentLoaded", () => {
 
   function updateCard(card, drink) {
     const remaining = remainingFor(drink);
+    if (remaining <= 0) {
+      const categoryContainer = card.parentElement;
+      card.remove();
+      if (categoryContainer && !categoryContainer.querySelector(".drink")) {
+        categoryContainer.previousElementSibling?.remove();
+        categoryContainer.remove();
+      }
+      return;
+    }
+
     const status = card.querySelector(".drink-status");
-    card.classList.toggle("unavailable", remaining === 0);
-    card.disabled = remaining === 0;
-    status.textContent = remaining === 0 ? "Niet beschikbaar" : `${remaining} beschikbaar`;
+    status.textContent = remaining > 10 ? "Beschikbaar" : `${remaining} beschikbaar`;
   }
 
   function refreshCards(drink) {
@@ -195,7 +208,11 @@ document.addEventListener("DOMContentLoaded", () => {
       image.style.display = "none";
     }
 
-    status.textContent = remaining === 0 ? "Niet beschikbaar" : `${remaining} nog beschikbaar`;
+    status.textContent = remaining <= 0
+      ? "Niet beschikbaar"
+      : remaining > 10
+        ? "Nog beschikbaar"
+        : `${remaining} nog beschikbaar`;
     if (drink.description) {
       description.textContent = drink.description;
       description.style.display = "block";
