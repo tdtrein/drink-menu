@@ -83,7 +83,7 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   async function loadImages() {
-    const response = await fetch("drink-images.json");
+    const response = await fetch("drink-images.json", { cache: "no-store" });
     if (!response.ok) throw new Error("De lijst met afbeeldingen kon niet worden geladen.");
     const images = await response.json();
     imageSelect.replaceChildren(new Option("Geen afbeelding", ""));
